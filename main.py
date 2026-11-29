@@ -68,7 +68,7 @@ def clean_glitches(t, y):
                 keep[i] = False
     # pair pass: exactly two adjacent elevated readings separated by >2.5d
     # are a glitch pair (a real spike's readings cluster tighter); flag both.
-    for i in range(1, n-1):
+    for i in range(1, n-2):
         if not keep[i] or not keep[i+1]: continue
         if t[i+1] - t[i] <= 2.5: continue
         prev = y[max(0, i-3):i]
@@ -78,7 +78,7 @@ def clean_glitches(t, y):
         if abs(mp-mn) >= A: continue
         if (abs(y[i]-mp) > L and abs(y[i]-mn) > L and
             abs(y[i+1]-mp) > L and abs(y[i+1]-mn) > L and
-            abs(y[i]-y[i-1]) > math.log(2.0) and abs(y[i+1]-y[i+2]) > math.log(2.0) if i+2 < n else False):
+            abs(y[i]-y[i-1]) > math.log(2.0) and abs(y[i+1]-y[i+2]) > math.log(2.0)):
             keep[i] = False; keep[i+1] = False
     return keep
 
@@ -202,14 +202,14 @@ def classify(t, v):
         if len(post_cy) >= 9:
             third = len(post_cy)//3
             if median(post_cy[-third:]) - median(post_cy[:third]) >= max(0.3, 6*se_diff):
-                onset = rise_onset(ct, cy, pre_b, post_b)
+                onset = rise_onset(ct, cy)
                 return "sustained_rise", onset, info+" rise-after-step"
         i = first_departure(ct, cy, pre_b, 0.5*step_size, start_idx=max(0, jstar-10))
         onset = ct[0] if i in (None, 0) else 0.5*(ct[i-1]+ct[i])
         return "step_stable", onset, info+" step"
     # --- gradual rise ---
     if d_end >= max(0.30, 6*se_med):
-        onset = rise_onset(ct, cy, B0, E0)
+        onset = rise_onset(ct, cy)
         return "sustained_rise", onset, info+" rise"
     # --- spike via rolling peak (no step found) ---
     sp = spike_test(ct, cy, se_diff)
@@ -269,7 +269,7 @@ def kink_fit(t, y):
     near = min(results, key=lambda r: abs(r[1] - tau_mid))
     return (near[0], tau_mid, near[2], near[3], near[4], near[5])
 
-def rise_onset(ct, cy, B0, E0):
+def rise_onset(ct, cy):
     import bisect as _bis
     k = kink_fit(ct, cy)
     if k is None:
